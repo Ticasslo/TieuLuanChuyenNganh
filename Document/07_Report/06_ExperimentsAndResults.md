@@ -653,6 +653,28 @@ Nguồn: [bảng bốn mức D](../../Workspace/06_Evaluation/01_Evaluation_Lama
 
 Cửa sổ 730 ngày làm LSTM bắt thêm khoảng 8 trận và báo nhầm thêm khoảng 39 trận; Mamba bắt ít hơn khoảng 29 trận và báo nhầm ít hơn khoảng 68 trận (recall rất cao giảm, precision rất cao tăng: thận trọng hơn); S4D bắt thêm khoảng 11 trận, báo nhầm gần như không đổi. Mọi thay đổi POD dưới 3 điểm phần trăm, cùng tầm độ lệch chuẩn ba hạt giống, phù hợp kết luận của Mục 6.6.14 rằng kéo dài cửa sổ không cải thiện rõ hai lõi dẫn đầu.
 
+### 6.9.8. Hạ ngưỡng phát cảnh báo trên dự báo C2
+
+Các mục trên chấm một trận là "bắt được" khi dự báo vượt đúng ngưỡng Gumbel của lưu vực. Vì mọi lõi đều hụt đỉnh (%BiasFHV trung vị âm, Mục 6.8.1), một câu hỏi vận hành tự nhiên là: nếu phát cảnh báo sớm hơn, khi dự báo mới chạm **f × ngưỡng** với f < 1, thì bắt thêm được bao nhiêu trận và phải chịu thêm bao nhiêu báo nhầm. Ngưỡng của quan trắc giữ nguyên: một trận lũ thật vẫn là đoạn quan trắc vượt ngưỡng Gumbel. Ví dụ, lưu vực 243 (257,7 km²) có ngưỡng hai năm 11,79 mm/ngày (khoảng 35,2 m³/s); với f = 0,80, cảnh báo phát khi dự báo vượt 9,43 mm/ngày (khoảng 28,1 m³/s).
+
+Phân tích không huấn luyện lại, dùng mỗi lõi một run C2 (đúng run của trang demo, sha256 `best_model.pt` khớp bảng bàn giao C2). Hệ số f được chọn trên **validation 2010–2013**, không nhìn test. Kỳ validation được dự báo lại trên CPU cho LSTM và GRU (hai lõi có NSE validation cao nhất); NSE trung vị chạy lại lệch số của notebook huấn luyện dưới 10⁻⁷. Với mỗi chu kỳ T, chọn f trong 0,50–1,00 (bước 0,05) có CSI cao nhất khi cộng số trận của hai lõi. Kết quả: **f = 0,85** ở T = 1,5; 5; 10 năm và **f = 0,80** ở T = 2 năm. CSI validation đạt đỉnh trong khoảng 0,80–0,85, các giá trị lân cận chênh dưới 0,003. Luật này được áp nguyên cho cả năm lõi trên test 2014–2017, ghép cùng ngày khởi phát như bảng chính.
+
+| Lõi C2 | Bắt được f = 1 → 0,80 | Báo nhầm f = 1 → 0,80 | POD (%) | FAR (%) | CSI (%) | POD ±1 ngày (%) |
+|---|---:|---:|---:|---:|---:|---:|
+| LSTM | 182 → 265 | 326 → 788 | 17,0 → 24,7 | 64,2 → 74,8 | 13,0 → 14,2 | 30,4 → 41,8 |
+| GRU | 170 → 282 | 338 → 888 | 15,8 → 26,3 | 66,5 → 75,9 | 12,0 → 14,4 | 29,7 → 42,3 |
+| Transformer | 153 → 263 | 311 → 815 | 14,3 → 24,5 | 67,0 → 75,6 | 11,1 → 13,9 | 26,7 → 40,4 |
+| S4D | 97 → 184 | 203 → 538 | 9,0 → 17,1 | 67,7 → 74,5 | 7,6 → 11,4 | 18,4 → 29,6 |
+| Mamba | 157 → 249 | 341 → 890 | 14,6 → 23,2 | 68,5 → 78,1 | 11,1 → 12,7 | 31,4 → 46,5 |
+
+Bảng ở chu kỳ hai năm, 1.073 trận quan trắc trên mặt nạ ngày của từng run (khác 1.066 của giao chung nhiều run ở Mục 6.9.5). Cột ±1 ngày dùng f chọn riêng cho dung sai này (0,85). Nguồn: [báo cáo ngưỡng cảnh báo](../../Workspace/06_Evaluation/05_C2_LamaHCEExt_WarningThreshold/05_C2_LamaHCEExt_WarningThreshold.md), bảng đủ bốn chu kỳ ở [`Warning_selected_test.csv`](../../Workspace/06_Evaluation/05_C2_LamaHCEExt_WarningThreshold/Tables/Warning_selected_test.csv).
+
+![Đường POD–FAR theo hệ số cảnh báo](../../Workspace/06_Evaluation/05_C2_LamaHCEExt_WarningThreshold/Figures/Warning_POD_FAR_test.png)
+
+*Hình. Đường POD–FAR của năm lõi C2 trên test khi hệ số cảnh báo f chạy từ 0,50 (phải trên) tới 1,00 (vòng tròn rỗng, cách chấm của bộ đánh giá), ở bốn chu kỳ lặp lại (a)–(d), ghép cùng ngày khởi phát; ngôi sao là f chọn trên validation bằng LSTM + GRU. Ở mọi lõi và mọi chu kỳ, ngôi sao cao hơn vòng tròn (bắt nhiều hơn) và lệch phải (báo nhầm nhiều hơn).*
+
+Hạ ngưỡng báo 15–20% làm POD cùng ngày ở chu kỳ hai năm tăng 7,7–10,5 điểm phần trăm ở cả năm lõi, và CSI test tăng ở đủ 40 tổ hợp lõi × chu kỳ × dung sai, kể cả ba lõi không tham gia chọn f. Giá phải trả là khoảng 4–6 báo nhầm thêm cho mỗi trận bắt thêm; FAR lên khoảng 75–78%. Với thứ tự ưu tiên bỏ sót tệ hơn báo nhầm (Mục 6.2), đây là một cách tăng khả năng cảnh báo không tốn thêm huấn luyện, nhưng mức báo nhầm này chưa đủ cho cảnh báo vận hành. Ngưỡng không gỡ được phần lệch ngày: ở f đã chọn, POD ±1 ngày (41,8% với LSTM) vẫn cao hơn nhiều POD cùng ngày (24,7%), nghĩa là nhiều trận vẫn chỉ hiện ra trong dự báo muộn một ngày. Đây là giới hạn thông tin của dữ liệu ngày, không phải của ngưỡng. Hai giới hạn của phân tích: mỗi lõi chỉ một hạt giống (độ lệch chuẩn POD ba hạt giống ở f = 1 là 1,4–1,9 điểm phần trăm, Mục 6.9.5, nhỏ hơn mức tăng ở đây), và ngưỡng Gumbel dựng từ quan trắc 1981–2013 có trùng kỳ validation (không trùng test).
+
 ## 6.10. Kết quả kiểm định ghép cặp
 
 | So với persistence qmax | ID có ΔNSE > 0 | Median ΔNSE | Mean ΔNSE | Cohen's dz | p sau Holm |
@@ -838,6 +860,7 @@ Bộ đánh giá `01_Evaluation_LamaHCEExt` đã hoàn tất tới **Version 13*
 | Dự báo nhiều hạn 1–7 ngày (bước H) | [H Compare V1](../../Workspace/05_Training/15_H_LamaHCEExt_Compare/15_H_LamaHCEExt_Compare.md), [Evaluation V12](../../Workspace/06_Evaluation/01_Evaluation_LamaHCEExt/01_Evaluation_LamaHCEExt.md#kết-quả-kaggle-version-12) |
 | Cửa sổ 730 so với 365 ngày (bước D) | [D Compare V3](../../Workspace/05_Training/17_D_LamaHCEExt_Compare/17_D_LamaHCEExt_Compare.md), [Evaluation V13](../../Workspace/06_Evaluation/01_Evaluation_LamaHCEExt/01_Evaluation_LamaHCEExt.md#kết-quả-kaggle-version-13) |
 | Bốn mức và sự kiện lũ (B, C2, H, D) | [Evaluation V9](../../Workspace/06_Evaluation/01_Evaluation_LamaHCEExt/Archive/Version9/Tables/), [Evaluation V12 H](../../Workspace/06_Evaluation/01_Evaluation_LamaHCEExt/Archive/Version12/H/), [Evaluation V13 D](../../Workspace/06_Evaluation/01_Evaluation_LamaHCEExt/Archive/Version13/D/) |
+| Hạ ngưỡng phát cảnh báo trên C2 | [Ngưỡng cảnh báo C2](../../Workspace/06_Evaluation/05_C2_LamaHCEExt_WarningThreshold/05_C2_LamaHCEExt_WarningThreshold.md) |
 | Đặc điểm lưu vực (C2 56 run & bước D) | [ByBasin V3](../../Workspace/06_Evaluation/02_Evaluation_LamaHCEExt_ByBasin/02_Evaluation_LamaHCEExt_ByBasin.md#133-kết-quả-kaggle-version-3-56-run-c2-và-phân-vùng-d) |
 | Giải thích mô hình (Integrated Gradients & dò Y4, bước G) | [Báo cáo chung bước G (C2 & H V1)](../../Workspace/08_XAI/01_G_C2_XAI/01_G_C2_XAI.md), [02_G_H_XAI V1](../../Workspace/08_XAI/02_G_H_XAI/02_G_H_XAI.md) |
 | Kiểm chứng suy luận và Demo D1–D3 | [Bàn giao Demo](../../Workspace/07_Demo/README.md), [D1 V2](../../Workspace/07_Demo/01_D1_LamaHCEExt_Inference/01_D1_LamaHCEExt_Inference.md), [D2 V2](../../Workspace/07_Demo/02_D2_LamaHCEExt_CPU/02_D2_LamaHCEExt_CPU.md), [D3](../../Workspace/07_Demo/03_D3_LamaHCEExt_Demo/03_D3_LamaHCEExt_Demo.md) |

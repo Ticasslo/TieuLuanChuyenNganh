@@ -46,7 +46,7 @@ Kỹ năng giảm nhanh nếu thiếu thời tiết tương lai. NSE trung vị 
 - **Phạm vi dữ liệu:** chỉ 451 lưu vực Trung Âu theo ngày, kỳ test 2014–2017. Kết luận chưa được kiểm ở khu vực khác, kể cả Việt Nam, và ở độ phân giải giờ.
 - **Quy mô mô hình:** chỉ khoảng 85 nghìn và 255 nghìn tham số. Kết luận "Mamba ngang LSTM" có thể đổi ở mô hình lớn hơn hoặc chuỗi dài hơn nhiều.
 - **Ngân sách tinh chỉnh hạn chế:** 8 cấu hình một seed cho mỗi lõi, so với 100 lần tối ưu Bayes cho LSTM ở bài gốc. Một lõi có thể kém chỉ vì lưới chưa phủ vùng siêu tham số tốt của nó. Lưới tinh chỉnh như nhau giúp so sánh công bằng nhưng không bảo đảm mỗi lõi đạt tối ưu.
-- **Bắt lũ còn yếu:** khi bắt buộc đúng ngày khởi phát, mọi mô hình chỉ bắt 9,5–19,0% trận lũ hai năm; mọi mô hình hụt đỉnh (%BiasFHV trung vị âm). Hàm mất mát NSE\* thưởng việc khớp cả chuỗi, không ưu tiên đỉnh lũ.
+- **Bắt lũ còn yếu:** khi bắt buộc đúng ngày khởi phát, mọi mô hình chỉ bắt 9,5–19,0% trận lũ hai năm; mọi mô hình hụt đỉnh (%BiasFHV trung vị âm). Hàm mất mát NSE\* thưởng việc khớp cả chuỗi, không ưu tiên đỉnh lũ. Hạ ngưỡng phát cảnh báo xuống 0,80–0,85 lần ngưỡng Gumbel (chọn trên validation) nâng POD cùng ngày ở chu kỳ hai năm lên 17,1–26,3% và tăng CSI ở mọi lõi, đổi lại FAR khoảng 75–78% (Chương 6 Mục 6.9.8). Phần lớn trận còn sót là lệch ngày khởi phát một ngày (POD ±1 ngày 29,6–46,5%), giới hạn của dữ liệu ngày mà ngưỡng không gỡ được.
 - **Dự báo nhiều ngày:** GEFSv12 reforecast lấy trung bình 5 thành viên, độ phân giải thô hơn ECMWF HRES. Ba cách vận hành được của bước H đạt đỉnh validation ở epoch 1–5 rồi quá khớp, nên giao thức 30 epoch chưa hợp với bài toán này.
 - **Tái lập từng bit:** Transformer và Mamba không lặp lại từng bit trên GPU khi chạy lại cùng seed (lệch NSE tới 0,011 ở Mamba gấp 3), nên một phần khác biệt nhỏ giữa các lõi này còn chịu nhiễu cài đặt.
 - **Bằng chứng mô tả:** tương quan thuộc tính lưu vực và Integrated Gradients cho biết mô hình nhạy với gì, không chứng minh quan hệ nhân quả.
@@ -54,7 +54,7 @@ Kỹ năng giảm nhanh nếu thiếu thời tiết tương lai. NSE trung vị 
 
 ## 8.4. Hướng phát triển cho khóa luận
 
-- **Dữ liệu giờ:** ghép lưu lượng và khí tượng theo giờ cho quá khứ gần (MF-LSTM); dữ liệu LamaH-CE theo giờ đã được tải sẵn.
+- **Dữ liệu giờ:** ghép lưu lượng và khí tượng theo giờ cho quá khứ gần (MF-LSTM); dữ liệu LamaH-CE theo giờ đã được tải sẵn. Đây là hướng nhắm thẳng vào nguyên nhân bỏ sót lũ lớn nhất của tiểu luận: với dữ liệu ngày, nhiều trận chỉ hiện ra trong dự báo muộn một ngày (Chương 6 Mục 6.9.3, 6.9.8).
 - **Dự báo nhiều ngày có xác suất:** dùng từng thành viên GEFSv12 thay vì trung bình, cùng đầu ra xác suất CMAL (Klotz và cs., HESS 2022) để ước xác suất vượt ngưỡng lũ.
 - **Hàm mất mát ưu tiên đỉnh lũ** và lấy mẫu nhiều ngày lưu lượng cao, có kiểm đánh đổi với kỹ năng chung (Baste 2025; Martel 2025).
 - **Biến thể kiến trúc:** Mamba hai chiều trong cửa sổ quá khứ, Transformer chia đoạn kiểu PatchTST, mô hình lai Mamba–Transformer, xLSTM.
