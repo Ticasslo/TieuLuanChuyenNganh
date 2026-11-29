@@ -657,23 +657,31 @@ Cửa sổ 730 ngày làm LSTM bắt thêm khoảng 8 trận và báo nhầm th�
 
 Các mục trên chấm một trận là "bắt được" khi dự báo vượt đúng ngưỡng Gumbel của lưu vực. Vì mọi lõi đều hụt đỉnh (%BiasFHV trung vị âm, Mục 6.8.1), một câu hỏi vận hành tự nhiên là: nếu phát cảnh báo sớm hơn, khi dự báo mới chạm **f × ngưỡng** với f < 1, thì bắt thêm được bao nhiêu trận và phải chịu thêm bao nhiêu báo nhầm. Ngưỡng của quan trắc giữ nguyên: một trận lũ thật vẫn là đoạn quan trắc vượt ngưỡng Gumbel. Ví dụ, lưu vực 243 (257,7 km²) có ngưỡng hai năm 11,79 mm/ngày (khoảng 35,2 m³/s); với f = 0,80, cảnh báo phát khi dự báo vượt 9,43 mm/ngày (khoảng 28,1 m³/s).
 
-Phân tích không huấn luyện lại, dùng mỗi lõi một run C2 (đúng run của trang demo, sha256 `best_model.pt` khớp bảng bàn giao C2). Hệ số f được chọn trên **validation 2010–2013**, không nhìn test. Kỳ validation được dự báo lại trên CPU cho LSTM và GRU (hai lõi có NSE validation cao nhất); NSE trung vị chạy lại lệch số của notebook huấn luyện dưới 10⁻⁷. Với mỗi chu kỳ T, chọn f trong 0,50–1,00 (bước 0,05) có CSI cao nhất khi cộng số trận của hai lõi. Kết quả: **f = 0,85** ở T = 1,5; 5; 10 năm và **f = 0,80** ở T = 2 năm. CSI validation đạt đỉnh trong khoảng 0,80–0,85, các giá trị lân cận chênh dưới 0,003. Luật này được áp nguyên cho cả năm lõi trên test 2014–2017, ghép cùng ngày khởi phát như bảng chính.
+Phân tích không huấn luyện lại, dùng đủ 24 run C2 (8 cấu hình × 3 hạt giống). Kỳ validation 2010–2013 không có trong dự báo bàn giao, nên notebook dự báo lại kỳ này bằng `best_model.pt` của 24 run trên GPU T4; NSE trung vị validation tính lại lệch số của notebook huấn luyện tối đa 3,5 × 10⁻⁸. Với mỗi cấu hình và mỗi chu kỳ T, hệ số f trong 0,50–1,00 (bước 0,05) được **chọn trên validation**: lấy f có CSI cao nhất khi cộng số trận của 3 hạt giống, bằng nhau thì lấy f lớn hơn. CSI = bắt được / (bắt được + bỏ sót + báo nhầm) phạt cả hai loại lỗi nên có đỉnh, không cho hạ ngưỡng vô hạn. Test 2014–2017 không tham gia chọn. Ở f = 1, số trận của cả 24 run trùng bảng chính thức Evaluation V10 C2 S0 (96/96 dòng mỗi dung sai), nên mọi khác biệt chỉ do hạ ngưỡng.
 
-| Lõi C2 | Bắt được f = 1 → 0,80 | Báo nhầm f = 1 → 0,80 | POD (%) | FAR (%) | CSI (%) | POD ±1 ngày (%) |
-|---|---:|---:|---:|---:|---:|---:|
-| LSTM | 182 → 265 | 326 → 788 | 17,0 → 24,7 | 64,2 → 74,8 | 13,0 → 14,2 | 30,4 → 41,8 |
-| GRU | 170 → 282 | 338 → 888 | 15,8 → 26,3 | 66,5 → 75,9 | 12,0 → 14,4 | 29,7 → 42,3 |
-| Transformer | 153 → 263 | 311 → 815 | 14,3 → 24,5 | 67,0 → 75,6 | 11,1 → 13,9 | 26,7 → 40,4 |
-| S4D | 97 → 184 | 203 → 538 | 9,0 → 17,1 | 67,7 → 74,5 | 7,6 → 11,4 | 18,4 → 29,6 |
-| Mamba | 157 → 249 | 341 → 890 | 14,6 → 23,2 | 68,5 → 78,1 | 11,1 → 12,7 | 31,4 → 46,5 |
+f được chọn nằm trong 0,70–0,90 ở cả 64 tổ hợp cấu hình × chu kỳ × dung sai, phần lớn 0,75–0,85. Bảng dưới ở chu kỳ hai năm, mức cùng tham số, trung bình ± độ lệch chuẩn 3 hạt giống, ghép cùng ngày khởi phát (1.073 trận quan trắc trên giao test 657.347 ngày–lưu vực của Evaluation V10; khác 1.066 của giao 56 run có DLinear ở Mục 6.9.5).
 
-Bảng ở chu kỳ hai năm, 1.073 trận quan trắc trên mặt nạ ngày của từng run (khác 1.066 của giao chung nhiều run ở Mục 6.9.5). Cột ±1 ngày dùng f chọn riêng cho dung sai này (0,85). Nguồn: [báo cáo ngưỡng cảnh báo](../../Workspace/06_Evaluation/05_C2_LamaHCEExt_WarningThreshold/05_C2_LamaHCEExt_WarningThreshold.md), bảng đủ bốn chu kỳ ở [`Warning_selected_test.csv`](../../Workspace/06_Evaluation/05_C2_LamaHCEExt_WarningThreshold/Tables/Warning_selected_test.csv).
+| Lõi C2 | f | Bắt được | Báo nhầm | POD (%) | FAR (%) | CSI (%) | CSI ±1 ngày (%) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| LSTM | 0,75 | 165 → 298 | 321 → 1.061 | 15,4 ± 1,4 → 27,8 ± 0,4 | 66,1 → 78,0 | 11,8 ± 1,0 → 14,0 ± 0,6 | 25,8 → 30,4 |
+| GRU | 0,80 | 163 → 273 | 332 → 878 | 15,2 ± 1,6 → 25,4 ± 2,3 | 67,0 → 76,2 | 11,6 ± 0,9 → 14,0 ± 0,5 | 24,4 → 29,8 |
+| Transformer | 0,75 | 156 → 304 | 346 → 1.156 | 14,5 ± 1,2 → 28,3 ± 1,2 | 68,9 → 79,1 | 11,0 ± 0,8 → 13,6 ± 0,6 | 22,1 → 29,0 |
+| S4D | 0,75 | 101 → 229 | 197 → 732 | 9,4 ± 1,6 → 21,4 ± 2,3 | 66,1 → 76,1 | 8,0 ± 1,4 → 12,7 ± 1,6 | 17,7 → 29,2 |
+| Mamba | 0,80 | 145 → 260 | 304 → 802 | 13,5 ± 1,7 → 24,2 ± 2,3 | 67,5 → 75,3 | 10,5 ± 0,9 → 13,8 ± 0,5 | 24,3 → 29,2 |
+
+Mũi tên đọc là "từ f = 1 sang f chọn trên validation". Cột ±1 ngày dùng f chọn riêng cho dung sai này (0,75–0,85). Nguồn: [báo cáo ngưỡng cảnh báo](../../Workspace/06_Evaluation/05_C2_LamaHCEExt_WarningThreshold/05_C2_LamaHCEExt_WarningThreshold.md) (Version 1), bảng đủ 8 cấu hình và bốn chu kỳ ở [`Warning_selected_summary.csv`](../../Workspace/06_Evaluation/05_C2_LamaHCEExt_WarningThreshold/Tables/Warning_selected_summary.csv).
 
 ![Đường POD–FAR theo hệ số cảnh báo](../../Workspace/06_Evaluation/05_C2_LamaHCEExt_WarningThreshold/Figures/Warning_POD_FAR_test.png)
 
-*Hình. Đường POD–FAR của năm lõi C2 trên test khi hệ số cảnh báo f chạy từ 0,50 (phải trên) tới 1,00 (vòng tròn rỗng, cách chấm của bộ đánh giá), ở bốn chu kỳ lặp lại (a)–(d), ghép cùng ngày khởi phát; ngôi sao là f chọn trên validation bằng LSTM + GRU. Ở mọi lõi và mọi chu kỳ, ngôi sao cao hơn vòng tròn (bắt nhiều hơn) và lệch phải (báo nhầm nhiều hơn).*
+*Hình. Đường POD–FAR của năm lõi C2 mức cùng tham số trên test (trung bình 3 hạt giống) khi hệ số cảnh báo f chạy từ 1,00 (vòng tròn rỗng, cách chấm của bộ đánh giá) xuống 0,50, ở bốn chu kỳ lặp lại (a)–(d), ghép cùng ngày khởi phát; ngôi sao là f chọn trên validation cho từng lõi. Ở mọi lõi và mọi chu kỳ, ngôi sao cao hơn vòng tròn (bắt nhiều hơn) và lệch phải (báo nhầm nhiều hơn).*
 
-Hạ ngưỡng báo 15–20% làm POD cùng ngày ở chu kỳ hai năm tăng 7,7–10,5 điểm phần trăm ở cả năm lõi, và CSI test tăng ở đủ 40 tổ hợp lõi × chu kỳ × dung sai, kể cả ba lõi không tham gia chọn f. Giá phải trả là khoảng 4–6 báo nhầm thêm cho mỗi trận bắt thêm; FAR lên khoảng 75–78%. Với thứ tự ưu tiên bỏ sót tệ hơn báo nhầm (Mục 6.2), đây là một cách tăng khả năng cảnh báo không tốn thêm huấn luyện, nhưng mức báo nhầm này chưa đủ cho cảnh báo vận hành. Ngưỡng không gỡ được phần lệch ngày: ở f đã chọn, POD ±1 ngày (41,8% với LSTM) vẫn cao hơn nhiều POD cùng ngày (24,7%), nghĩa là nhiều trận vẫn chỉ hiện ra trong dự báo muộn một ngày. Đây là giới hạn thông tin của dữ liệu ngày, không phải của ngưỡng. Hai giới hạn của phân tích: mỗi lõi chỉ một hạt giống (độ lệch chuẩn POD ba hạt giống ở f = 1 là 1,4–1,9 điểm phần trăm, Mục 6.9.5, nhỏ hơn mức tăng ở đây), và ngưỡng Gumbel dựng từ quan trắc 1981–2013 có trùng kỳ validation (không trùng test).
+Hạ ngưỡng báo 10–30% (f = 0,70–0,90) làm CSI test tăng ở đủ 192/192 trường hợp (24 run × 4 chu kỳ × 2 dung sai). Ở chu kỳ hai năm cùng ngày, POD tăng 10,3–13,8 điểm phần trăm, gấp 6–12 lần độ lệch chuẩn hạt giống. Giá phải trả là 3,6–6,1 báo nhầm thêm cho mỗi trận bắt thêm, FAR lên 75–79%. Với thứ tự ưu tiên bỏ sót tệ hơn báo nhầm (Mục 6.2), đây là cách tăng khả năng cảnh báo không tốn thêm huấn luyện, nhưng mức báo nhầm này chưa đủ cho cảnh báo vận hành. Ba quan sát khác:
+
+- **Khoảng cách giữa các lõi thu hẹp.** S4D kém LSTM 3,9 điểm CSI ở f = 1 nhưng chỉ 1,3 điểm ở f đã chọn; cả năm lõi nằm trong 12,7–14,0%. Phần lớn chênh lệch bắt lũ ở f = 1 đến từ mức hụt đỉnh khác nhau, nên hiệu chỉnh ngưỡng bù được một phần.
+- **Một f chung là đủ.** Trên test, f riêng từng cấu hình cho CSI cao hơn một f chung của 15 run mức cùng tham số (0,75 ở bảng trên) 37 lần, bằng 45 lần, thấp hơn 38 lần trong 120 trường hợp.
+- **Ngưỡng không gỡ được phần lệch ngày.** Ở f đã chọn, POD ±1 ngày (40,5–47,2%) vẫn cao hơn nhiều POD cùng ngày (21,4–28,3%), nghĩa là nhiều trận chỉ hiện ra trong dự báo sớm hoặc muộn một ngày. Đây là giới hạn của dữ liệu ngày, không phải của ngưỡng.
+
+Hai giới hạn của phân tích: f chọn theo CSI coi bỏ sót và báo nhầm nặng như nhau (đặt nặng bỏ sót hơn thì f tối ưu nhỏ hơn, đọc được trên đường POD–FAR); ngưỡng Gumbel dựng từ quan trắc 1981–2013 có trùng kỳ validation dùng để chọn f (không trùng test).
 
 ## 6.10. Kết quả kiểm định ghép cặp
 

@@ -575,6 +575,30 @@
             <p class="foot" data-i18n="flood.tableHint"></p>
           </figure>
         </div>
+        <header class="band-head sub">
+          <h3 data-i18n="warn.title"></h3>
+          <p data-i18n="warn.lede"></p>
+        </header>
+        <div class="toolbar">
+          <label class="field inline">
+            <span data-i18n="warn.period"></span>
+            <select id="warn-period"></select>
+          </label>
+          <div class="tabs light" id="warn-tol" role="group"></div>
+        </div>
+        <div class="band-body two">
+          <figure>
+            <figcaption class="fig-title" id="warn-curve-title"></figcaption>
+            <div class="legend-html" id="warn-legend"></div>
+            <div id="warn-chart" class="chart big"></div>
+            <p class="foot" id="warn-foot"></p>
+          </figure>
+          <figure>
+            <figcaption class="fig-title" id="warn-table-title"></figcaption>
+            <div class="table-scroll"><table class="rank plain" id="warn-table"></table></div>
+            <p class="foot" id="warn-sentence"></p>
+          </figure>
+        </div>
       </section>
 
       <section class="band" id="levels">

@@ -67,7 +67,7 @@ Trang gồm ba phần nối tiếp: xem dự báo, kết quả nghiên cứu và
 | 2.1 Xếp hạng mô hình | Bảng NSE, KGE trung vị trên 451 lưu vực, kỳ test; bấm một dòng để xem NSE từng lưu vực trên bản đồ hoặc chênh NSE với mô hình khác |
 | 2.2 Theo số ngày dự báo trước | NSE theo hạn 1–7 của bốn cách ở bước H |
 | 2.3 Nhìn lại 1 hay 2 năm | Cặp 365 và 730 ngày của bước D |
-| 2.4 Cảnh báo lũ | Tỉ lệ bắt được trận lũ, báo nhầm theo từng ngưỡng chu kỳ lặp lại; danh sách trận của lưu vực đang chọn |
+| 2.4 Cảnh báo lũ | Tỉ lệ bắt được trận lũ, báo nhầm theo từng ngưỡng chu kỳ lặp lại; danh sách trận của lưu vực đang chọn; đường POD–FAR khi hạ ngưỡng phát cảnh báo xuống f × ngưỡng và bảng trước/sau ở f chọn trên validation cho năm lõi C2 (Chương 6 Mục 6.9.8) |
 | 2.5 Bốn mức lưu lượng | Ma trận nhầm lẫn bốn mức và tỉ lệ nhận đúng từng mức |
 | 2.6 Giải thích mô hình | Kết quả Integrated Gradients của bước G: mô hình dựa vào nhóm dữ liệu nào, nhìn lại bao xa, theo từng lưu vực |
 

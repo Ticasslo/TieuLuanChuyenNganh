@@ -1,104 +1,90 @@
 # Ngưỡng cảnh báo lũ trên dự báo C2
 
-Tệp mã: `05_C2_LamaHCEExt_WarningThreshold.py` (chạy trên máy, CPU, không huấn luyện). Kết quả: `Tables/`, `Figures/Warning_POD_FAR_test.png`, `manifest.csv` (sha256 mọi tệp output).
+Notebook: `05_C2_LamaHCEExt_WarningThreshold.py` (Kaggle GPU T4, không huấn luyện).
 
 ## 1. Mục đích
 
-Ở kết quả chính của bộ đánh giá (Chương 6 Mục 6.9.5), năm lõi C2 chỉ bắt được 9,5–15,4% số trận lũ chu kỳ hai năm khi bắt buộc cùng ngày khởi phát, và nới dung sai ±1 ngày làm POD gần gấp đôi. Nghĩa là nhiều trận bị bỏ sót vì dự báo lên chậm một ngày hoặc thấp hơn đỉnh thật (%BiasFHV trung vị âm, Mục 6.8.1). Góp ý GVHD (họp 27/9/2026, `Document/02_Meetings/Meeting_2026-09-27.md`) đặt ưu tiên **báo động nhầm hơn bỏ sót lũ** (`02_Pipeline.md` Mục 6.2).
+Ở kết quả chính của bộ đánh giá (Chương 6 Mục 6.9.5), năm lõi C2 chỉ bắt được 9,5–15,4% số trận lũ chu kỳ hai năm khi bắt buộc cùng ngày khởi phát, và mọi lõi hụt đỉnh (%BiasFHV trung vị âm, Mục 6.8.1). Góp ý GVHD (`Document/02_Meetings/Meeting_2026-09-27.md`) đặt ưu tiên báo động nhầm hơn bỏ sót lũ (`02_Pipeline.md` Mục 6.2). Notebook hỏi: không huấn luyện lại, chỉ hạ **ngưỡng phát cảnh báo** trên chính dự báo C2, thì bắt thêm được bao nhiêu trận và chịu thêm bao nhiêu báo nhầm.
 
-Phân tích này hỏi: không huấn luyện lại, chỉ đổi **luật phát cảnh báo** trên chính dự báo C2, thì đổi được bao nhiêu báo nhầm lấy bao nhiêu trận bắt thêm.
+## 2. Luật cảnh báo và cách chọn hệ số
 
-## 2. Luật cảnh báo
+- Ngưỡng lũ quan trắc giữ nguyên như bộ đánh giá: Gumbel L-moments, chu kỳ lặp lại T = 1,5; 2; 5; 10 năm, mẫu `half_calendar_primary`, quan trắc 01/01/1981–31/12/2013 (`Workspace/02_Exploration/01_A1_LamaHCEExt_Explore/01_A1_LamaHCEExt_Explore.md` Mục 10.4). Một trận lũ thật vẫn là đoạn quan trắc vượt ngưỡng này.
+- Chỉ phía dự báo đổi: phát cảnh báo khi dự báo vượt **f × ngưỡng**, f = 0,50–1,00, bước 0,05; f = 1 là cách chấm của bộ đánh giá. Ví dụ: lưu vực 243 (257,7 km²) có ngưỡng hai năm 11,79 mm/ngày, khoảng 35,2 m³/s (Q = q × diện tích / 86,4); với f = 0,80, cảnh báo phát khi dự báo vượt 9,43 mm/ngày, khoảng 28,1 m³/s.
+- Chấm bằng nguyên văn `score_events` và các hàm gộp USWRC, ghép một–một của `Workspace/06_Evaluation/01_Evaluation_LamaHCEExt/01_Evaluation_LamaHCEExt.py`, gọi với chuỗi dự báo chia cho f. Hai cách tương đương chính xác: dự báo/f > ngưỡng khi và chỉ khi dự báo > f × ngưỡng, còn luật gộp USWRC (khoảng cách hai đỉnh, đáy dưới 0,75 lần đỉnh nhỏ hơn) không đổi khi nhân cả chuỗi với một hằng số dương. Bảng chính ghép cùng ngày khởi phát, bảng phụ ±1 ngày.
+- Giao chấm mỗi kỳ: ngày–lưu vực có quan trắc, persistence và dự báo hữu hạn của đủ 24 run C2. Trên test, giao này là giao của Evaluation V10 phần kịch bản C2 (S0, 657.347 ngày–lưu vực), nên số trận ở f = 1 phải trùng bảng chính thức `Archive/Version10/C2_scenarios/Evaluation_C2_scenarios_events_pooled_S0.csv`.
+- **Chọn f riêng cho từng cấu hình** trên kỳ validation 2010–2013: f có CSI cao nhất khi cộng số trận của 3 hạt giống; bằng nhau thì lấy f lớn hơn (ít báo nhầm hơn). CSI = h/(h+m+f) phạt cả bỏ sót lẫn báo nhầm nên có đỉnh, không cho hạ ngưỡng vô hạn. Test không tham gia chọn. Phân tích độ nhạy: một f chung cho mọi lõi, cộng số trận 15 run mức cùng tham số.
+- Kỳ validation không có trong NPZ bàn giao C2, nên notebook dự báo lại bằng `best_model.pt` của 24 run C2 trên T4, cùng lớp dự báo `DemoForecaster` của D1. Kiểm: sha256 checkpoint, config, scaler khớp bàn giao C2; NSE trung vị validation tính lại lệch số của notebook huấn luyện không quá 10⁻⁴; nhãn của dataset trùng qmax gốc đổi mm/ngày; dùng chung một lô GPU cho 24 mô hình không đổi dự báo (kiểm ở lưu vực đầu tiên).
 
-- Ngưỡng lũ của mỗi lưu vực giữ nguyên như bộ đánh giá: ngưỡng Gumbel L-moments chu kỳ lặp lại T = 1,5; 2; 5; 10 năm, mẫu `half_calendar_primary`, quan trắc 01/01/1981–31/12/2013 (`Workspace/02_Exploration/01_A1_LamaHCEExt_Explore/01_A1_LamaHCEExt_Explore.md` Mục 10.4). Một trận lũ quan trắc vẫn là đoạn quan trắc vượt ngưỡng này.
-- Chỉ phía dự báo đổi: phát cảnh báo khi dự báo vượt **f × ngưỡng**, với hệ số f từ 0,50 tới 1,00, bước 0,05. f = 1 là cách chấm của bộ đánh giá.
-- Ví dụ: lưu vực 243 (257,7 km²) có ngưỡng hai năm 11,79 mm/ngày, tức khoảng 35,2 m³/s (Q = q × diện tích / 86,4). Với f = 0,80, cảnh báo phát khi dự báo vượt 9,43 mm/ngày (khoảng 28,1 m³/s). Ngày quan trắc vượt 11,79 mm/ngày vẫn là ngày lũ thật.
-- Trích sự kiện, gộp cụm USWRC, bỏ sự kiện không thấy đầu hoặc cuối và ghép một–một dùng nguyên văn các hàm `exceedance_runs`, `uswrc`, `match_events` của `Workspace/06_Evaluation/01_Evaluation_LamaHCEExt/01_Evaluation_LamaHCEExt.py` (mã đọc hàm theo tên bằng `ast`, không chép tay). Bảng chính ghép cùng ngày khởi phát (dung sai 0), bảng phụ ±1 ngày, như Mục 6.9.1 của Chương 6.
-- Số trận cộng dồn trên 451 lưu vực rồi mới tính POD = h/(h+m), FAR = f/(h+f), CSI = h/(h+m+f), với h là số trận bắt được, m là bỏ sót, f là báo nhầm.
+## 3. Chạy trên Kaggle
 
-## 3. Mô hình và kiểm đầu vào
-
-Mỗi lõi một run C2, đúng run trang demo dùng (gói `Website_Bundle`, D3/D4): LSTM `L2_x1_lr1e-3` hạt giống 333, GRU `L2_x1_lr1e-3` 111, Transformer `L2_x1_lr1e-3` 222, S4D `L4_x1_lr1e-3` 222, Mamba `L4_x3_lr1e-3` 222.
-
-- sha256 của `best_model.pt` trong gói khớp `Workspace/05_Training/13_C2_LamaHCEExt_Compare/Tables/C2_handoff.csv` ở cả năm run (`Tables/Warning_run_check.csv`).
-- Kỳ test 2014–2017 dùng chuỗi dự báo hạn 1 của gói demo, đã kiểm lệch 0 mm/ngày so với NPZ C2 ở D1 (`Workspace/07_Demo/01_D1_LamaHCEExt_Inference/01_D1_LamaHCEExt_Inference.md`). NSE trung vị test tính lại từ chuỗi này trùng bảng bàn giao C2 ở cả năm run.
-- Kỳ validation 2010–2013 không có trong NPZ bàn giao, nên được dự báo lại trên CPU bằng `Workspace/07_Demo/DemoRuntime/forecast.py` (cùng hàm dự báo của demo) cho **LSTM và GRU**, hai lõi có NSE validation cao nhất C2. NSE trung vị validation chạy lại lệch số của notebook huấn luyện 5,9 × 10⁻⁸ (LSTM 0,768126) và 5,0 × 10⁻⁸ (GRU 0,770726). Hai lõi mất 67,7 phút cho 451 lưu vực (CPU 4 luồng). Transformer, S4D và Mamba không chạy lại validation: trên CPU một lưu vực mất khoảng 57 giây (Transformer) tới 130 giây (Mamba qua `mambapy`), năm lõi cộng lại khoảng 27 giờ.
-
-## 4. Chọn hệ số f trên validation
-
-Một luật chung cho mọi lõi: với mỗi chu kỳ T và mỗi dung sai, chọn f có CSI cao nhất khi cộng số trận của LSTM và GRU trên validation; nếu bằng nhau thì lấy f lớn hơn (ít báo nhầm hơn). CSI được chọn vì phạt cả bỏ sót lẫn báo nhầm, nên không cho phép hạ ngưỡng vô hạn. Test không tham gia vào bước chọn.
-
-CSI gộp LSTM + GRU trên validation, ghép cùng ngày (`Tables/Warning_validation_sweep.csv`):
-
-| f | T = 1,5 năm | T = 2 năm | T = 5 năm | T = 10 năm |
-|---:|---:|---:|---:|---:|
-| 0,50 | 0,108 | 0,102 | 0,075 | 0,064 |
-| 0,60 | 0,141 | 0,136 | 0,104 | 0,112 |
-| 0,70 | 0,166 | 0,168 | 0,138 | 0,158 |
-| 0,75 | 0,177 | 0,174 | 0,147 | 0,168 |
-| 0,80 | 0,189 | **0,175** | 0,152 | 0,173 |
-| 0,85 | **0,190** | 0,173 | **0,153** | **0,179** |
-| 0,90 | 0,189 | 0,171 | 0,141 | 0,169 |
-| 0,95 | 0,181 | 0,164 | 0,135 | 0,150 |
-| 1,00 | 0,170 | 0,155 | 0,116 | 0,141 |
-
-Luật chọn được (`Tables/Warning_rule.csv`): **f = 0,85** ở T = 1,5; 5; 10 năm và **f = 0,80** ở T = 2 năm khi ghép cùng ngày; f = 0,85 ở cả bốn chu kỳ khi ghép ±1 ngày. CSI đạt đỉnh trong khoảng 0,80–0,85 và các giá trị lân cận chênh nhau dưới 0,003, nên luật không nhạy với bước lưới.
-
-## 5. Kết quả trên test 2014–2017
-
-Ghép cùng ngày khởi phát, f = 1 so với f đã chọn (`Tables/Warning_selected_test.csv`, số trận ở `Tables/Warning_test_sweep.csv`). Mỗi run có mặt nạ ngày hữu hạn riêng nên số trận quan trắc ở T = 2 năm là 1.073, khác 1.066 của giao chung nhiều run ở Mục 6.9.5.
-
-| Lõi | T (năm) | f | Bắt được | Báo nhầm | POD (%) | FAR (%) | CSI (%) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| LSTM | 1,5 | 1,00 → 0,85 | 324 → 483 | 641 → 1.170 | 17,4 → 25,9 | 66,4 → 70,8 | 12,9 → 15,9 |
-| GRU | 1,5 | 1,00 → 0,85 | 344 → 516 | 729 → 1.329 | 18,4 → 27,6 | 67,9 → 72,0 | 13,3 → 16,1 |
-| Transformer | 1,5 | 1,00 → 0,85 | 293 → 461 | 688 → 1.290 | 15,7 → 24,7 | 70,1 → 73,7 | 11,5 → 14,6 |
-| S4D | 1,5 | 1,00 → 0,85 | 213 → 346 | 460 → 912 | 11,4 → 18,5 | 68,4 → 72,5 | 9,2 → 12,5 |
-| Mamba | 1,5 | 1,00 → 0,85 | 304 → 488 | 742 → 1.313 | 16,3 → 26,1 | 70,9 → 72,9 | 11,7 → 15,3 |
-| LSTM | 2 | 1,00 → 0,80 | 182 → 265 | 326 → 788 | 17,0 → 24,7 | 64,2 → 74,8 | 13,0 → 14,2 |
-| GRU | 2 | 1,00 → 0,80 | 170 → 282 | 338 → 888 | 15,8 → 26,3 | 66,5 → 75,9 | 12,0 → 14,4 |
-| Transformer | 2 | 1,00 → 0,80 | 153 → 263 | 311 → 815 | 14,3 → 24,5 | 67,0 → 75,6 | 11,1 → 13,9 |
-| S4D | 2 | 1,00 → 0,80 | 97 → 184 | 203 → 538 | 9,0 → 17,1 | 67,7 → 74,5 | 7,6 → 11,4 |
-| Mamba | 2 | 1,00 → 0,80 | 157 → 249 | 341 → 890 | 14,6 → 23,2 | 68,5 → 78,1 | 11,1 → 12,7 |
-| LSTM | 5 | 1,00 → 0,85 | 38 → 67 | 101 → 210 | 11,0 → 19,4 | 72,7 → 75,8 | 8,5 → 12,1 |
-| GRU | 5 | 1,00 → 0,85 | 38 → 55 | 105 → 221 | 11,0 → 15,9 | 73,4 → 80,1 | 8,4 → 9,7 |
-| Transformer | 5 | 1,00 → 0,85 | 34 → 61 | 83 → 173 | 9,9 → 17,7 | 70,9 → 73,9 | 7,9 → 11,8 |
-| S4D | 5 | 1,00 → 0,85 | 21 → 38 | 48 → 107 | 6,1 → 11,0 | 69,6 → 73,8 | 5,3 → 8,4 |
-| Mamba | 5 | 1,00 → 0,85 | 27 → 60 | 101 → 210 | 7,8 → 17,4 | 78,9 → 77,8 | 6,1 → 10,8 |
-| LSTM | 10 | 1,00 → 0,85 | 17 → 26 | 57 → 112 | 9,6 → 14,6 | 77,0 → 81,2 | 7,2 → 9,0 |
-| GRU | 10 | 1,00 → 0,85 | 13 → 21 | 58 → 116 | 7,3 → 11,8 | 81,7 → 84,7 | 5,5 → 7,1 |
-| Transformer | 10 | 1,00 → 0,85 | 8 → 21 | 38 → 90 | 4,5 → 11,8 | 82,6 → 81,1 | 3,7 → 7,8 |
-| S4D | 10 | 1,00 → 0,85 | 6 → 11 | 18 → 52 | 3,4 → 6,2 | 75,0 → 82,5 | 3,1 → 4,8 |
-| Mamba | 10 | 1,00 → 0,85 | 6 → 16 | 45 → 107 | 3,4 → 9,0 | 88,2 → 87,0 | 2,7 → 5,6 |
-
-Ghép ±1 ngày, f = 1 → 0,85, T = 2 năm: POD LSTM 30,4 → 41,8%, GRU 29,7 → 42,3%, Transformer 26,7 → 40,4%, S4D 18,4 → 29,6%, Mamba 31,4 → 46,5%; FAR tăng 8–14 điểm phần trăm (35,8 → 47,8% ở LSTM); CSI tăng ở cả năm lõi (LSTM 26,0 → 30,3%).
-
-![Đường POD–FAR theo hệ số cảnh báo trên test](Figures/Warning_POD_FAR_test.png)
-
-*Hình. Mỗi đường là một lõi C2 khi hệ số f chạy từ 0,50 (phải trên: báo nhiều, bắt nhiều, nhầm nhiều) tới 1,00 (vòng tròn rỗng: cách chấm của bộ đánh giá); ngôi sao là f chọn trên validation bằng LSTM + GRU. Bốn ô (a)–(d) là bốn chu kỳ lặp lại 1,5; 2; 5; 10 năm, ghép cùng ngày khởi phát. Ở mọi lõi và mọi chu kỳ, ngôi sao nằm cao hơn vòng tròn (POD tăng) và lệch phải (FAR tăng); ở T = 10 năm đường gấp khúc vì chỉ có 178 trận quan trắc.*
-
-## 6. Đọc kết quả
-
-- **Hạ ngưỡng báo khoảng 15–20% làm tăng số trận bắt được ở mọi lõi và mọi chu kỳ**, đồng thời tăng CSI ở cả 40 tổ hợp (5 lõi × 4 chu kỳ × 2 dung sai) trên test, dù f được chọn trên kỳ khác và chỉ bằng hai lõi. Ở T = 2 năm, ghép cùng ngày, POD tăng 7,7–10,5 điểm phần trăm (LSTM 17,0 → 24,7%).
-- **Giá phải trả là báo nhầm**: ở T = 2 năm mỗi trận bắt thêm kèm khoảng 4–6 lần báo nhầm thêm (LSTM bắt thêm 83 trận, báo nhầm thêm 462). FAR lên khoảng 75–78%, tức khoảng ba phần tư cảnh báo không trùng ngày khởi phát một trận lũ thật. Theo thứ tự ưu tiên của đề tài (bỏ sót tệ hơn báo nhầm), đây là đánh đổi chấp nhận được cho một lớp cảnh báo sớm, nhưng chưa đủ để dùng làm cảnh báo vận hành.
-- Hệ số tối ưu dưới 1 là cùng chiều với việc mô hình hụt đỉnh (%BiasFHV trung vị âm ở mọi lõi C2, Chương 6 Mục 6.8.1): dự báo thường thấp hơn đỉnh thật nên một ngưỡng báo thấp hơn bù một phần sai lệch này.
-- Thứ hạng các lõi gần như không đổi so với f = 1: ở T = 1,5 và 2 năm GRU và LSTM bắt nhiều trận nhất, S4D luôn bắt ít nhất; Mamba hưởng lợi nhiều ở ±1 ngày (POD cao nhất 46,5%) nhưng FAR ghép cùng ngày cao nhất.
-- **Phần lệch ngày khởi phát không giải quyết được bằng ngưỡng**: kể cả ở f đã chọn, POD ±1 ngày (41,8% với LSTM, T = 2 năm) vẫn cao hơn nhiều POD cùng ngày (24,7%). Với dữ liệu ngày, mô hình chỉ thấy qmax đến ngày t − 1 và dự báo thời tiết ngày t; trận lũ khởi phát ngay trong ngày t mà mưa ngày t bị dự báo thời tiết đánh giá thấp thì chỉ hiện ra trong dự báo của ngày sau, khi qmax ngày t đã vào đầu vào. Persistence là trường hợp cực đoan của hiện tượng này (POD cùng ngày 0, POD ±1 ngày gần 100%, Chương 6 Mục 6.9.3). Đây là giới hạn thông tin của độ phân giải ngày, là lý do hướng dữ liệu giờ ở khóa luận (Chương 8 Mục 8.4).
-
-## 7. Giới hạn
-
-- f được chọn trên validation của **LSTM và GRU**, rồi áp cho cả năm lõi. Với Transformer, S4D và Mamba, luật là chuyển giao chứ không tối ưu riêng; CSI test của ba lõi này vẫn tăng ở cả 8 tổ hợp chu kỳ × dung sai.
-- Ngưỡng Gumbel dựng từ quan trắc 1981–2013, có trùng kỳ validation 2010–2013 (không trùng test). Trùng này giống nhau ở f = 1 và ở f đã chọn nên không làm lệch phép so trên test.
-- Mỗi lõi một run (một hạt giống), không có độ lệch chuẩn hạt giống; Mục 6.9.5 cho thấy độ lệch chuẩn POD giữa ba hạt giống ở f = 1, T = 2 năm là 1,4 (LSTM), 1,7 (GRU) và 1,9 điểm phần trăm (Mamba L4 x3), nhỏ hơn mức tăng 7,7–10,5 điểm ở đây.
-- Luật cảnh báo là xác định trên dự báo điểm hạn 1 ngày; không có xác suất vượt ngưỡng (cần đầu ra xác suất như CMAL, Klotz và cs., HESS 2022) và chưa áp cho bước H (hạn 2–7).
-
-## 8. Tệp
-
-| Tệp | Nội dung |
+| Cài đặt | Giá trị |
 |---|---|
-| `Tables/Warning_run_check.csv` | Năm run: epoch, NSE val/test của C2, sha256 khớp, NSE validation chạy lại trên CPU (LSTM, GRU), NSE test tính lại từ gói demo |
-| `Tables/Warning_validation_sweep.csv` | Validation, LSTM và GRU: số trận, POD, FAR, CSI theo T × f × dung sai |
-| `Tables/Warning_rule.csv` | f chọn cho mỗi T × dung sai và CSI gộp validation |
-| `Tables/Warning_test_sweep.csv` | Test, năm lõi: số trận, POD, FAR, CSI theo T × f × dung sai |
-| `Tables/Warning_selected_test.csv` | Test, năm lõi: POD, FAR, CSI ở f = 1 và f đã chọn |
-| `Figures/Warning_POD_FAR_test.png` | Đường POD–FAR theo f trên test |
+| Tạo notebook | Copy & Edit `01_D1_LamaHCEExt_Inference` Version 2 (giữ ảnh T4 cu128 và Input của D1), đổi tên thành `05_C2_LamaHCEExt_WarningThreshold`, thay toàn bộ mã bằng tệp `.py` này |
+| Thiết bị | GPU T4, Internet On (cài fork `freeze-C` từ GitHub) |
+| Input có sẵn từ D1 | `lamah-ce-ext`, Output `02_A3_LamaHCEExt_Benchmarks` V1, `13_C2_LamaHCEExt_Compare` V1, `01_0_MambaSSM_Build` V1, Output Version 1 của 24 notebook ở cột `notebook` của `Workspace/05_Training/13_C2_LamaHCEExt_Compare/Tables/C2_handoff.csv` (x3 dùng bản `_Cont`); các Input bước D của D1 không dùng, để nguyên được |
+| Input thêm | Output `01_A1_LamaHCEExt_Explore` Version 3 (`A1_P10_flood_return_levels.csv`, `A1_P10_qmax_level_thresholds.csv`) |
+| Thư viện | `freeze-C` = `db6dc1ffcd8c14994cd80be3ed8ff417002c01a1` (cùng run C2) |
+| Output | `/kaggle/working/warning_output` |
+
+Nếu không Copy & Edit được D1, Copy & Edit một notebook huấn luyện C2 bất kỳ Version 1 (ảnh cu128) rồi gắn đủ 29 Input ở bảng.
+
+Bản chính thức: **Version 1** (`05_C2_LamaHCEExt_WarningThreshold.ipynb`, Save & Run All 80,2 phút trên T4, trong đó dự báo validation 451 lưu vực × 24 run 74,5 phút). Repo giữ `Tables/`, `Figures/`, `warning_summary.json`, `environment.json`, `manifest.csv` trùng sha256 với Output; `C2_validation_lead1.npz` (dự báo validation 24 run, 65,5 MB) chỉ nằm trong Output Kaggle.
+
+## 4. Kiểm tra
+
+| Kiểm | Kết quả |
+|---|---|
+| NSE trung vị validation tính lại so với notebook huấn luyện C2 (24 run) | lệch lớn nhất 3,5 × 10⁻⁸ (`Tables/Warning_run_check.csv`) |
+| Dùng chung một lô GPU cho 24 mô hình | lệch 0 ở lưu vực đầu tiên |
+| Giao chấm | validation 656.268, test 657.347 ngày–lưu vực, cả hai đủ 451 lưu vực (`Tables/Warning_coverage.csv`) |
+| Số trận ở f = 1 trên test so với Evaluation V10 C2 S0 | trùng hit, missed, false alarm ở cả 96 dòng (24 run × 4 chu kỳ) của bảng cùng ngày và 96 dòng của bảng ±1 ngày (`Archive/Version10/C2_scenarios/Evaluation_C2_scenarios_events_pooled_S0.csv`, `..._tolerance1_S0.csv`) |
+| Manifest | 12/12 tệp trùng sha256 |
+
+Dòng cuối cho thấy bộ chấm của notebook là đúng bộ chấm chính thức, nên mọi khác biệt ở f < 1 chỉ do hạ ngưỡng phát cảnh báo.
+
+## 5. Kết quả
+
+### 5.1. Hệ số chọn trên validation
+
+Trên validation, CSI theo f có một đỉnh rõ ở mọi lõi và mọi chu kỳ (`Figures/Warning_CSI_validation.png`): hạ ngưỡng từ 1,00 làm CSI tăng vì bắt thêm trận nhanh hơn báo nhầm thêm, qua đỉnh thì báo nhầm lấn át. Ở 64 tổ hợp (8 cấu hình × 4 chu kỳ × 2 dung sai), f được chọn chỉ nằm trong 0,70–0,90: 0,70 hai lần, 0,75 mười chín lần, 0,80 hai mươi ba lần, 0,85 mười chín lần, 0,90 một lần (`Tables/Warning_rule.csv`). f chung cho 15 run mức cùng tham số là 0,80 ở mọi chu kỳ, trừ T = 2 năm cùng ngày (0,75) và T = 1,5 năm ±1 ngày (0,85).
+
+![CSI validation theo hệ số cảnh báo](Figures/Warning_CSI_validation.png)
+
+*Hình 1. CSI trên validation 2010–2013 (cộng số trận của 3 hạt giống) theo hệ số f của năm cấu hình mức cùng tham số, ghép cùng ngày khởi phát, bốn chu kỳ lặp lại (a)–(d); ngôi sao là f được chọn. Mọi đường có đỉnh trong khoảng 0,70–0,85 rồi giảm khi tiến về 0,50.*
+
+### 5.2. Kết quả trên test
+
+Bảng dưới ở chu kỳ hai năm (1.073 trận quan trắc trên giao test), trung bình ± độ lệch chuẩn 3 hạt giống, mức cùng tham số. Mũi tên đọc là "từ f = 1 sang f đã chọn".
+
+| Lõi | f (cùng ngày) | Bắt được | Báo nhầm | POD (%) | FAR (%) | CSI (%) | CSI ±1 ngày (%), f riêng |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| LSTM | 0,75 | 165 → 298 | 321 → 1.061 | 15,4 ± 1,4 → 27,8 ± 0,4 | 66,1 → 78,0 | 11,8 ± 1,0 → 14,0 ± 0,6 | 25,8 → 30,4 (0,85) |
+| GRU | 0,80 | 163 → 273 | 332 → 878 | 15,2 ± 1,6 → 25,4 ± 2,3 | 67,0 → 76,2 | 11,6 ± 0,9 → 14,0 ± 0,5 | 24,4 → 29,8 (0,85) |
+| Transformer | 0,75 | 156 → 304 | 346 → 1.156 | 14,5 ± 1,2 → 28,3 ± 1,2 | 68,9 → 79,1 | 11,0 ± 0,8 → 13,6 ± 0,6 | 22,1 → 29,0 (0,80) |
+| S4D | 0,75 | 101 → 229 | 197 → 732 | 9,4 ± 1,6 → 21,4 ± 2,3 | 66,1 → 76,1 | 8,0 ± 1,4 → 12,7 ± 1,6 | 17,7 → 29,2 (0,75) |
+| Mamba | 0,80 | 145 → 260 | 304 → 802 | 13,5 ± 1,7 → 24,2 ± 2,3 | 67,5 → 75,3 | 10,5 ± 0,9 → 13,8 ± 0,5 | 24,3 → 29,2 (0,85) |
+
+Nguồn: `Tables/Warning_selected_summary.csv` (đủ 8 cấu hình, 4 chu kỳ, 2 dung sai), từng run ở `Tables/Warning_selected_test.csv`, đường quét đủ 11 hệ số ở `Tables/Warning_sweep.csv`.
+
+![POD-FAR trên test](Figures/Warning_POD_FAR_test.png)
+
+*Hình 2. Đường POD–FAR trên test 2014–2017 (trung bình 3 hạt giống) khi f chạy từ 1,00 (vòng tròn rỗng, cách chấm của bộ đánh giá) xuống 0,50, bốn chu kỳ (a)–(d), ghép cùng ngày; ngôi sao là f chọn trên validation. Mọi ngôi sao cao hơn và lệch phải so với vòng tròn: bắt nhiều hơn, báo nhầm nhiều hơn.*
+
+![CSI trên test trước và sau](Figures/Warning_CSI_test.png)
+
+*Hình 3. CSI trên test ở f = 1 (xám) và ở f chọn trên validation (màu), trung bình ± độ lệch chuẩn 3 hạt giống, bốn chu kỳ (a)–(d), ghép cùng ngày.*
+
+Đọc kết quả:
+
+- **Hạ ngưỡng giúp ổn định ở mọi run.** CSI test tăng ở đủ 192/192 trường hợp (24 run × 4 chu kỳ × 2 dung sai), POD tăng ở 192/192, FAR tăng ở 183/192. Ở chu kỳ hai năm cùng ngày, POD tăng 10,3–13,8 điểm phần trăm, gấp 6–12 lần độ lệch chuẩn hạt giống của POD ở f = 1 (1,2–1,7 điểm).
+- **Giá là báo nhầm.** Cùng ngày, mỗi trận bắt thêm kèm 3,6–6,1 báo nhầm thêm tùy lõi và chu kỳ (chu kỳ hai năm: 4,2 ở S4D tới 5,6 ở LSTM), FAR lên 75–79%. Với dung sai ±1 ngày, tỉ lệ này ở chu kỳ hai năm chỉ 1,6–2,1 và FAR 48–57%: nhiều "báo nhầm" cùng ngày thật ra là cảnh báo đến sớm hoặc muộn một ngày.
+- **Khoảng cách giữa các lõi thu hẹp.** Ở f = 1, S4D kém LSTM 3,9 điểm CSI (chu kỳ hai năm, cùng ngày); ở f đã chọn còn 1,3 điểm, và cả năm lõi nằm trong 12,7–14,0%. Phần lớn chênh lệch về bắt lũ ở f = 1 đến từ mức hụt đỉnh khác nhau, nên hiệu chỉnh ngưỡng bù được một phần. Thứ hạng LSTM, GRU ≥ Mamba > Transformer, S4D về NSE (Chương 6 Mục 6.6.10) vì vậy không chuyển nguyên sang bắt lũ sau hiệu chỉnh.
+- **Chọn riêng từng cấu hình không hơn một f chung.** Trên test, ở 120 trường hợp mức cùng tham số, f riêng cho CSI cao hơn f chung 37 lần, bằng 45 lần, thấp hơn 38 lần. f ổn định quanh 0,75–0,85 cho mọi lõi, nên một hệ số chung khoảng 0,80 là đủ khi vận hành; bảng giữ f riêng làm kết quả chính vì đó là quy tắc định trước.
+- **Ngưỡng không gỡ được phần lệch ngày.** Ở f đã chọn, POD ±1 ngày (40,5–47,2% ở chu kỳ hai năm) vẫn cao hơn nhiều POD cùng ngày (21,4–28,3%). Đây là giới hạn của dữ liệu ngày và của dự báo một ngày, không phải của ngưỡng.
+
+### 5.3. Giới hạn
+
+- Ngưỡng Gumbel dựng từ quan trắc 1981–2013 (A1 Mục 10.4), có trùng kỳ validation 2010–2013 dùng để chọn f, không trùng test 2014–2017.
+- f chọn theo CSI, coi bỏ sót và báo nhầm nặng như nhau. Nếu đặt nặng bỏ sót hơn (Pipeline Mục 6.2), f tối ưu sẽ nhỏ hơn; đường POD–FAR ở Hình 2 cho phép đọc điểm làm việc khác.
+- Đây là hiệu chỉnh trên dự báo điểm. Mô hình không cho xác suất vượt ngưỡng, nên không đọc được độ tin cậy của từng cảnh báo. Đầu ra xác suất (CMAL) là hướng của khóa luận.
+- FAR 75–79% cùng ngày chưa đủ cho cảnh báo vận hành. Kết quả là phân tích độ nhạy của luật cảnh báo, không phải hệ thống cảnh báo.

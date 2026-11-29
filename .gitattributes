@@ -28,3 +28,6 @@ Workspace/05_Training/17_D_LamaHCEExt_Compare/Tables/** -text whitespace=cr-at-e
 Workspace/07_Demo/01_D1_LamaHCEExt_Inference/Archive/** -text whitespace=cr-at-eol
 Workspace/08_XAI/01_G_C2_XAI/Tables/** -text whitespace=cr-at-eol
 Workspace/08_XAI/02_G_H_XAI/Tables/** -text whitespace=cr-at-eol
+Workspace/06_Evaluation/05_C2_LamaHCEExt_WarningThreshold/Tables/** -text whitespace=cr-at-eol
+Workspace/06_Evaluation/05_C2_LamaHCEExt_WarningThreshold/manifest.csv -text whitespace=cr-at-eol
+Workspace/06_Evaluation/05_C2_LamaHCEExt_WarningThreshold/*.json -text whitespace=cr-at-eol

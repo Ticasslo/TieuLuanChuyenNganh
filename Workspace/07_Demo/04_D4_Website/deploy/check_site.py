@@ -14,7 +14,7 @@ import urllib.request
 from urllib.parse import urlencode
 
 READ_ONLY = ("/api/catalog", "/api/site", "/api/basins", "/api/highlights", "/api/leaderboard", "/api/by-lead",
-             "/api/c2-seeds", "/api/d-pairs", "/api/env", "/api/basins-own", "/api/rivers")
+             "/api/c2-seeds", "/api/d-pairs", "/api/env", "/api/basins-own", "/api/rivers", "/static/data/warning.json")
 
 
 def read_only_paths(catalog):
@@ -59,6 +59,12 @@ def main():
     if not health.get("ok"):
         raise SystemExit(f"/api/health không ok: {health}")
     print("health:", health)
+
+    # Số liệu hạ ngưỡng phát cảnh báo (Hình 2.4b): 5 lõi x 4 chu kỳ x 2 dung sai
+    warning = json.loads(get(base, "/static/data/warning.json"))
+    if len(warning["rows"]) != 40 or len(warning["curves"]) != 40:
+        raise SystemExit(f"warning.json sai số dòng: {len(warning['rows'])}, {len(warning['curves'])}")
+    print("warning.json:", warning["source"], len(warning["rows"]), "dòng")
 
     catalog = json.loads(get(base, "/api/catalog"))
     live = [m for m in catalog["models"] if m.get("what_if")]

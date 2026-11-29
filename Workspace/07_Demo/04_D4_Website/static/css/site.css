@@ -297,6 +297,11 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 .band-head { max-width: 72ch; margin-bottom: 14px; }
 .band-head h2 { margin: 0 0 6px; font-size: 23px; }
 .band-head p { margin: 0; color: var(--ink-2); }
+.band-head.sub { margin-top: 34px; padding-top: 22px; border-top: 1px solid var(--line); }
+.band-head h3 { margin: 0 0 6px; font-size: 19px; }
+.warn-arrow { color: var(--muted); padding: 0 3px; }
+.warn-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: 0; }
+.legend-html .key b.sym { font-weight: 400; color: var(--ink-2); font-size: 15px; }
 .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; }
 .band figure .fig-title { margin-bottom: 8px; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 18px; padding: 10px 0; border-top: 1px solid var(--grid); border-bottom: 1px solid var(--grid); }

@@ -32,6 +32,7 @@ const state = {
   compare: {c2: ["SeqLSTM_Q"], h: ["Persistence_qmax"], d: ["SeqLSTM_Q"]}, ensemble: false,
   colorBy: "observed", layer: "", relief: true, rivers: true, d3: false, env: null, cmpTask: "c2", cmpLead: 1, cmpRun: null, nseRef: "",
   sec: {flood: {run: null, lead: 1}, levels: {run: null, lead: 1}},
+  warn: {T: 2, tol: 0},
   leaderboard: [], seeds: null, dayData: null, levelsNow: null, speed: 1, resultsReady: false, wiDone: false,
 };
 const cache = new Map();
@@ -1557,6 +1558,59 @@ async function refreshFloodBasin() {
   })));
 }
 
+// ---------- 2.4b hạ ngưỡng phát cảnh báo ----------
+// Số liệu của notebook 05_C2_LamaHCEExt_WarningThreshold Version 1 (static/data/warning.json, dựng bằng build_warning.py):
+// năm cấu hình C2 mức cùng tham số, trung bình 3 hạt giống; f chọn trên validation 2010-2013, chấm trên test.
+// Giao chấm của notebook là giao Evaluation V10 phần C2 (khác giao của Hình 2.4a) nên vẽ riêng, không trộn số.
+async function refreshWarning() {
+  const w = await cached("/static/data/warning.json");
+  const s = state.warn;
+  $("warn-period").replaceChildren(...w.periods.map(p => new Option(t("flood.years", {p: fmt(p, 1)}), p, false, p === s.T)));
+  $("warn-tol").replaceChildren(...[0, 1].map(k => el("button", {type: "button", "aria-pressed": String(s.tol === k),
+    onclick: () => { s.tol = k; run(refreshWarning); }}, t(`warn.tol${k}`))));
+  const pick = list => w.cores.map(c => list.find(r => r.core === c && r.T === s.T && r.tolerance === s.tol));
+  const rows = pick(w.rows), curves = pick(w.curves);
+  const traces = curves.flatMap((cv, i) => {
+    const c = w.cores[i], color = CORE_COLOR[c], at = f => cv.factor.findIndex(x => Math.abs(x - f) < 1e-9);
+    const mark = (j, marker) => ({type: "scatter", mode: "markers", x: [cv.FAR[j]], y: [cv.POD[j]], marker, hoverinfo: "skip"});
+    return [
+      {type: "scatter", mode: "lines", x: cv.FAR, y: cv.POD, line: {color, width: 2}, text: cv.factor.map(f => fmtFixed(f, 2)),
+        hovertemplate: `${CORE[c]} · f = %{text}<br>POD %{y:.1%} · FAR %{x:.1%}<extra></extra>`},
+      mark(at(1), {symbol: "circle-open", size: 11, color, line: {width: 2}}),
+      mark(at(rows[i].factor), {symbol: "star", size: 16, color, line: {color: "#fff", width: 1}}),
+    ];
+  });
+  const period = t("flood.period", {p: fmt(s.T, 1)}), tol = t(`warn.tol${s.tol}`).toLowerCase();
+  $("warn-curve-title").textContent = t("warn.curve", {p: period, tol});
+  await plotReact($("warn-chart"), traces, baseLayout({hovermode: "closest", margin: {l: 64, r: 16, t: 10, b: 52},
+    xaxis: {title: {text: t("warn.far")}, tickformat: ".0%", gridcolor: css("--grid"), zeroline: false},
+    yaxis: {title: {text: t("warn.pod")}, tickformat: ".0%", gridcolor: css("--grid"), zeroline: false}}), plotConfig);
+  const sym = (char, label) => el("span", {class: "key"}, el("b", {class: "sym"}, char), el("span", {}, label));
+  $("warn-legend").replaceChildren(...w.cores.map(c => legendKey(CORE_COLOR[c], CORE[c])), sym("○", t("warn.atOne")), sym("★", t("warn.atSel")));
+  $("warn-foot").textContent = t("warn.foot", {n: fmt(w.observed_events[`${s.T}_${s.tol}`], 0), days: fmt(w.common_day_ids.test, 0)});
+
+  $("warn-table-title").textContent = t("warn.table", {p: period, tol});
+  const pc = v => fmtFixed(v * 100, 1);
+  const arrow = (a, b) => [pc(a), el("span", {class: "warn-arrow"}, "→"), pc(b)];
+  const head = el("tr", {}, el("th", {}, t("cmp.col.model")), el("th", {class: "n"}, "f"), el("th", {class: "n"}, "POD (%)"),
+    el("th", {class: "n"}, "FAR (%)"), el("th", {class: "n"}, "CSI (%)"));
+  $("warn-table").replaceChildren(el("thead", {}, head), el("tbody", {}, ...rows.map((r, i) => el("tr", {},
+    el("td", {}, el("i", {class: "warn-dot", style: `background:${CORE_COLOR[w.cores[i]]}`}), CORE[w.cores[i]]),
+    el("td", {class: "n"}, fmtFixed(r.factor, 2)),
+    el("td", {class: "n"}, ...arrow(r.POD.f1[0], r.POD.sel[0])),
+    el("td", {class: "n"}, ...arrow(r.FAR.f1[0], r.FAR.sel[0])),
+    el("td", {class: "n up"}, ...arrow(r.CSI.f1[0], r.CSI.sel[0]))))));
+  const gain = rows.map(r => r.POD.sel[0] - r.POD.f1[0]);
+  const extra = rows.map(r => (r.false_alarm[1] - r.false_alarm[0]) / (r.hit[1] - r.hit[0]));
+  const csi = rows.map(r => r.CSI.sel[0]);
+  $("warn-sentence").textContent = t("warn.sentence", {
+    flo: fmtFixed(Math.min(...rows.map(r => r.factor)), 2), fhi: fmtFixed(Math.max(...rows.map(r => r.factor)), 2),
+    lo: fmtFixed(Math.min(...gain) * 100, 1), hi: fmtFixed(Math.max(...gain) * 100, 1),
+    xlo: fmtFixed(Math.min(...extra), 1), xhi: fmtFixed(Math.max(...extra), 1),
+    clo: pc(Math.min(...csi)), chi: pc(Math.max(...csi)), shared: fmtFixed(w.shared_factor[`${s.T}_${s.tol}`], 2)});
+}
+$("warn-period")?.addEventListener("change", e => { state.warn.T = Number(e.target.value); run(refreshWarning); });
+
 // ---------- 2.5 bốn mức lưu lượng ----------
 function heat(share) {
   // Nền nhạt => xanh đậm theo tỉ lệ trong hàng; chữ trắng khi nền đậm
@@ -1767,6 +1821,7 @@ function refreshAll() {
 async function refreshResults() {
   await refreshCompare();
   run(refreshFloodSection);
+  run(refreshWarning);
   run(refreshLevels);
 }
 function scrollToDash() { document.querySelector(".dash").scrollIntoView({behavior: "smooth"}); }
