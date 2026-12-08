@@ -1,0 +1,22 @@
+{
+  "allow_partial": false,
+  "missing_jobs": [],
+  "contracts_loaded": 126,
+  "variants_loaded": [
+    "full_bstar",
+    "input_replacing",
+    "no_masking",
+    "no_qmax",
+    "no_unit_conv",
+    "old_filter"
+  ],
+  "retrain_runs_loaded": 12,
+  "common_mask_valid_pairs": 657347,
+  "common_mask_valid_basins": 451,
+  "max_s0_replay_diff": 0.0,
+  "native_test_metrics_max_err_nse": 1.18279378114039e-06,
+  "native_test_metrics_max_rel_err_nse": 1.5008695297691332e-07,
+  "native_test_metrics_max_err_kge": 1.1288952118437834e-05,
+  "complete_13_of_13": true,
+  "all_passed": true
+}

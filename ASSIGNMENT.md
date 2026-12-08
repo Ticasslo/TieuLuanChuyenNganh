@@ -102,4 +102,8 @@ Quy tắc đầy đủ cho Claude Code nằm ở `CLAUDE.md` và `.claude/rules/
 - **Kết quả:** trọng số và nhật ký nằm ở Output của bản Save Version; notebook sau gắn Output đó làm Input, ghi số Version và kiểm sha256 theo `manifest.csv`; kết quả giữa các bước không chuyển thành Kaggle Dataset; chia sẻ notebook cho thành viên kia; mỗi lần huấn luyện lưu kèm tệp cấu hình và mã commit.
 - **Ghi chú:** kết quả và quyết định ghi vào `.md` tương ứng, văn phong báo cáo, có nguồn; hỏi nhau trước khi tạo tệp `.md` mới ngoài kế hoạch.
 - **Git:** trước khi push chạy `git fetch` và xem commit mới của thành viên kia, có thì `git pull --ff-only` trước; lời nhắn commit, mô tả PR chỉ ghi nội dung thay đổi, không ghi công cụ AI (không dòng `Co-Authored-By: Claude`, không "Generated with Claude Code"). `Plans/` là kế hoạch cá nhân, không đưa lên git.
-- **Không** đưa khóa API vào mã (dùng Kaggle/Colab Secrets); không dùng GPU trả phí; mỗi tài khoản Kaggle chạy một nhóm thí nghiệm.
+- **Không** đưa khóa API vào mã (dùng Kaggle/Colab Secrets); không dùng GPU trả phí; mỗi bước thực nghiệm xuất `manifest.csv` kèm SHA-256 trước khi đánh giá tổng hợp.
+
+## Thực nghiệm mở rộng khối đầu vào và chỉ số hồi quy
+
+Ba đợt thực nghiệm bổ sung trên khối đầu vào `B*` cùng hai bước chuẩn hóa chỉ số hồi quy đã hoàn tất và đồng bộ đầy đủ tài liệu: [06_RegressionMetrics_LamaHCEExt](Workspace/06_Evaluation/06_RegressionMetrics_LamaHCEExt/06_RegressionMetrics_LamaHCEExt.md), [07_CosineAndRegression_LamaHCEExt](Workspace/06_Evaluation/07_CosineAndRegression_LamaHCEExt/07_CosineAndRegression_LamaHCEExt.md), [18_Source_Ablation](Workspace/05_Training/18_Source_Ablation/18_Source_Ablation.md), [19_Component_Ablation](Workspace/05_Training/19_Component_Ablation/19_Component_Ablation.md) và [20_PerSource_Stress](Workspace/05_Training/20_PerSource_Stress/20_PerSource_Stress.md).
