@@ -235,3 +235,14 @@ __marimo__/
 # Local execution plans; excluded from commits and pushes.
 /Document/01_Plan/planA3.md
 /Document/01_Plan/planB2.md
+
+# Kaggle kernel metadata, multi-account state files, heavy binary contracts, and large per-basin CSVs.
+**/kernel-metadata.json
+**/*_6acc_state.json
+**/parallel_state_seed*.json
+**/queue_state*.json
+/Workspace/05_Training/18_Source_Ablation/contracts/
+/Workspace/05_Training/18_Source_Ablation/preflight/
+/Workspace/05_Training/18_Source_Ablation/Tables/Ablation_per_basin.csv
+/Workspace/05_Training/19_Component_Ablation/Tables/LOCO_per_basin_metrics.csv
+/Workspace/05_Training/20_PerSource_Stress/Tables/STRESS_per_basin_metrics.csv

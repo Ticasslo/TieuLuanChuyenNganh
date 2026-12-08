@@ -235,6 +235,10 @@ Mọi cấu hình dùng hạt giống 111.
 - **Tái lập:** cài fork, sửa đường dẫn trong `config.yml`, nạp `best_model.pt` qua `checkpoint_path`; tác giả dùng Python 3.12.3, GPU CUDA (RTX 4090, mỗi lần chạy vài phút tới khoảng 1 giờ).
 - **Mã lúc huấn luyện và nhật ký:** `config.yml` trên Zenodo là bản thư viện ghi lại sau khi chạy; 4 trong 24 tệp (gồm Sequential Forecast LSTM có Q nhúng đơn giản) ghi `commit_hash: 91af6a0` (`git describe --always` của thư mục thư viện lúc chạy, `utils/logging_utils.py`), commit này không có trong fork công khai (chỉ có `f00cf47` → `9d94908`). Zenodo không kèm `output.log` hay nhật ký tensorboard, nên không có thời gian mỗi epoch và đường NSE validation theo epoch của tác giả; huấn luyện lại (bước A4) kiểm mã công bố có cho kết quả gần bài không.
 
+### Kiểm chứng bổ sung của đề tài
+
+Ablation năm nhóm nguồn, bóc tách năm thành phần kiến trúc đầu vào (LOCO) và ma trận sức chịu tải chéo 7 × 11 kèm đối chứng 2 nguồn được thực hiện trên LSTM sau cải tiến đầu vào (`B3 P10S12`), không gán các thiết kế này cho BiasCast. Các thử nghiệm giữ lõi LSTM kế thừa và phân biệt rõ `retrain` khi bỏ nguồn với `inference-only` khi mất nguồn. Thiết kế và giới hạn diễn giải nằm trong [kế hoạch](02_Pipeline.md); số liệu kiểm chứng nằm trong [tài liệu ablation nguồn](../../Workspace/05_Training/18_Source_Ablation/18_Source_Ablation.md), [tài liệu LOCO 5 thành phần](../../Workspace/05_Training/19_Component_Ablation/19_Component_Ablation.md) và [tài liệu stress chéo & đối chứng 2 nguồn](../../Workspace/05_Training/20_PerSource_Stress/20_PerSource_Stress.md).
+
 ## 12. Công trình trích dẫn BiasCast
 
 Theo Semantic Scholar (tra 7/10/2026), BiasCast có 3 công trình trích dẫn:

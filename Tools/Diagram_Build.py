@@ -32,7 +32,7 @@ SEQUENCE = [
     ("B", "B. LSTM cải tiến, thêm từng thay đổi: B0 nền 30 epoch, B1a đơn vị Q, B1b qmax, B2 masked mean, B3 che dữ liệu (18 lần)"),
     ("C", "C. 5 lõi cùng tham số, tinh chỉnh 8 cấu hình, 3 hạt giống (tối đa 70 lần)"),
     ("C", "H → D. Dự báo 1–7 ngày, chuỗi quá khứ 730 ngày (33 lần)"),
-    ("EV", "Đánh giá: mức, sự kiện lũ, kịch bản vận hành, kiểm định"),
+    ("EV", "Đánh giá: mức, kịch bản; ablation nguồn & thành phần; RMSE/NRMSE/Cosine"),
     ("G", "G. Giải thích mô hình, dò trạng thái ẩn, demo (dùng ngưỡng lũ của A1)"),
     ("keep", "BÁO CÁO"),
 ]

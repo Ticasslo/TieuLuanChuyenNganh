@@ -1,0 +1,9 @@
+{
+  "tables_verified": 16,
+  "seed_rows": 425,
+  "family_rows": 1413,
+  "max_abs_diff_vs_evaluation_v13": 4.547473508864641e-13,
+  "tolerance": 1e-09,
+  "a1_pretest_q98_basins": 451,
+  "all_passed": true
+}

@@ -46,11 +46,12 @@ Mục tiêu của đề tài là trả lời có kiểm soát câu hỏi: *trong
 4. **Mở rộng sang dự báo 1–7 ngày**, so bốn cách cấp thời tiết tương lai (không có, chỉ ngày đầu, dự báo GEFSv12 7 ngày, thời tiết hoàn hảo).
 5. **Giải thích mô hình** bằng Integrated Gradients và dò trạng thái ẩn: độ dài nhớ hiệu dụng của năm lõi, vai trò của từng nguồn dữ liệu và của thông tin tương lai theo hạn.
 6. **Demo công khai** tại `https://ticasslo.dev`, phát lại dự báo của mọi mô hình cho 451 lưu vực và chạy trực tiếp mô hình trên CPU cho thử nghiệm "nếu… thì…".
+7. **Chuẩn hóa chỉ số hồi quy – tương đồng và phân rã toàn diện khối đầu vào:** bổ sung đầy đủ `MSE`, `RMSE`, `NRMSE_σ`, `NRMSE_mean` và `Cosine_similarity` đặt song hành với `NSE`/`KGE`; bóc tách 5 nguồn dữ liệu (`Retrain` vs `Inference-Only`), 5 thành phần kiến trúc đầu vào (`LOCO`), ma trận sức chịu tải chéo `7 × 11`, đường cong liều lượng mặt nạ và mô hình đối chứng 2 nguồn `Only E-OBS + Q`.
 
 ## 1.5. Phạm vi
 
 - Dữ liệu: Extended LamaH-CE theo ngày (Zenodo 17119635, giấy phép CC BY-NC 4.0), dùng cho nghiên cứu và giáo dục phi thương mại.
-- Mô hình: khoảng 85 nghìn và 255 nghìn tham số, huấn luyện trên GPU T4 miễn phí của Kaggle; tổng 120 lần huấn luyện.
+- Mô hình: khoảng 85 nghìn và 255 nghìn tham số, huấn luyện trên GPU T4 miễn phí của Kaggle; tổng 120 lần huấn luyện chính thức và 30 lần huấn luyện lại trong các thí nghiệm ablation nguồn, thành phần và đối chứng 2 nguồn.
 - Ngoài phạm vi tiểu luận: dữ liệu giờ, đầu ra xác suất, đồ thị mạng sông, biến thể cải tiến của Mamba và Transformer. Các hướng này để cho khóa luận (Chương 8 Mục 8.4).
 - Demo là công cụ minh họa, phát lại kỳ test 2014–2017, không thay hệ thống cảnh báo chính thức.
 

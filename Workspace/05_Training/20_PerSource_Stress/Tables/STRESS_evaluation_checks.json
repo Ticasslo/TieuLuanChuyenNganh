@@ -1,0 +1,28 @@
+{
+  "allow_partial": false,
+  "missing_sources": [],
+  "contracts_loaded": 297,
+  "expected_contracts": 297,
+  "variants_loaded": [
+    "b3_p05s05",
+    "full_bstar",
+    "input_replacing",
+    "no_masking",
+    "no_qmax",
+    "no_unit_conv",
+    "old_filter",
+    "only_eobs_q"
+  ],
+  "common_mask_valid_pairs": 657347,
+  "common_mask_valid_basins": 451,
+  "max_s0_replay_diff": 0.0,
+  "native_2src_errs": {
+    "max_nse": 6.618464967189652e-07,
+    "max_rel_nse": 1.2247705034884593e-07,
+    "max_kge": 8.310479458928377e-06
+  },
+  "max_abs_diff_18ABL_without_q_vs_19LOCO_full_bstar_S2": 0.0,
+  "max_abs_diff_S0_20STRESS_vs_19LOCO_across_18pairs": 0.0,
+  "all_11_complete": true,
+  "all_passed": true
+}

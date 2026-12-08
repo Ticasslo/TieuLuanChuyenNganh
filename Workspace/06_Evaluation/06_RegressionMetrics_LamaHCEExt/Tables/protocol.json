@@ -1,0 +1,23 @@
+{
+  "source": "Evaluation V13",
+  "unit": "mm/day",
+  "normalization": "observed population standard deviation on the same evaluation dates",
+  "ddof_obs": 0,
+  "undefined_denominator": "NaN, no epsilon",
+  "training_runs": 0,
+  "scope": "Inherited unchanged per source row; no pooling across scopes or leads",
+  "numpy": "2.1.3",
+  "pandas": "2.3.3",
+  "python": "3.13.18",
+  "aggregation": "Basin median per run, then mean and sample SD across seeds 111/222/333; singleton SD undefined",
+  "separate_keys": [
+    "source_table",
+    "period",
+    "scenario",
+    "lead",
+    "scope",
+    "family",
+    "metric"
+  ],
+  "undefined_seed": "No partial-seed mean"
+}

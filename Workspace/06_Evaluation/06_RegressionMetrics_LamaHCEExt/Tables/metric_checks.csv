@@ -1,0 +1,12 @@
+case,passed
+perfect,True
+fixed_bias,True
+constant_obs,True
+missing_pair,True
+empty,True
+"reject_(-1, 1, 1)",True
+"reject_(1.5, 1, 1)",True
+"reject_(1, -1, 1)",True
+"reject_(1, 1, -1)",True
+"reject_(1, nan, 1)",True
+median_then_mean_sample_sd,True
